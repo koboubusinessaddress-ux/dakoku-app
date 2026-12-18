@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>打刻</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F4E79">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="打刻">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+body{font-family:sans-serif;margin:0;padding:24px;background:#f5f5f5;color:#222}
+.card{background:#fff;border-radius:16px;padding:24px;max-width:420px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}.sub{color:#666;font-size:14px;margin-bottom:20px}
+button{width:100%;padding:22px;font-size:22px;border:0;border-radius:14px;margin:8px 0;color:#fff}
+#inBtn{background:#1F4E79}#outBtn{background:#548235}
+#msg{font-size:16px;text-align:center;margin:12px 0;min-height:24px}
+</style></head><body><div class="card">
+<h1 id="who">打刻</h1><div class="sub" id="siteLine"></div>
+<button id="inBtn">出勤する</button>
+<button id="outBtn">退勤する</button>
+<div id="msg"></div></div>
+<script>
+// 送信先（Apps Script ウェブアプリ）
+const GAS_URL = "https://script.google.com/macros/s/AKfycbxl8p736q4hODIWEX0PX8i37v7vi3qZYHVg1aMqSbStAmK6am_4y8hr9Z7aU3L3YxD2qg/exec";
+// 初回は ?id=…&site=… 付きリンクで開く。以後は端末に記憶するのでパラメータ不要。
+const q = new URLSearchParams(location.search);
+if (q.get('id')) localStorage.setItem('dakoku_id', q.get('id'));
+if (q.get('site')) localStorage.setItem('dakoku_site', q.get('site'));
+if (q.get('name')) localStorage.setItem('dakoku_name', q.get('name'));
+const ID = localStorage.getItem('dakoku_id') || '';
+const SITE = localStorage.getItem('dakoku_site') || '';
+const NAME = localStorage.getItem('dakoku_name') || ID;
+document.getElementById('who').textContent = NAME + ' さんの打刻';
+document.getElementById('siteLine').textContent = '現場：' + SITE;
+if (!ID) document.getElementById('msg').textContent = '初回は専用リンクから開いてください';
+async function hit(kind){
+  const msg = document.getElementById('msg');
+  msg.textContent = '送信中…';
+  try {
+    // GASは応答を読めない方式のため、送信完了表示は目安。確定は台帳側で確認できる。
+    await fetch(GAS_URL, {method:'POST', mode:'no-cors',
+      headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({id:ID, site:SITE, kind:kind})});
+    msg.textContent = (kind==='in' ? '出勤' : '退勤') + 'を送信しました ' +
+      new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+  } catch(e){ msg.textContent = '送信に失敗しました。電波の良い場所で再試行してください'; }
+}
+document.getElementById('inBtn').onclick = ()=>hit('in');
+document.getElementById('outBtn').onclick = ()=>hit('out');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script></body></html>
