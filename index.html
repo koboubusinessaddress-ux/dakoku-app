@@ -20,6 +20,8 @@ button:disabled{opacity:.45}
 <h1 id="who">打刻</h1><div class="sub" id="siteLine"></div>
 <button id="inBtn">出勤する</button>
 <button id="outBtn">退勤する</button>
+<div class="sub" style="margin-top:16px">イレギュラーの日だけ、働いた時間を書いてください（通常の日は空で大丈夫です）</div>
+<div style="display:flex;gap:8px;align-items:center"><input type="time" id="declStart" style="flex:1;padding:12px;font-size:16px"><span>〜</span><input type="time" id="declEnd" style="flex:1;padding:12px;font-size:16px"></div>
 <div id="msg"></div></div>
 <script>
 // 送信先（Apps Script ウェブアプリ）
@@ -65,10 +67,16 @@ function hit(kind) {
   window[cb] = res => finish(!!res.ok, res.ok ? res.message : '記録できませんでした：' + res.message);
   script.onerror = () => finish(false, '送信に失敗しました。電波の良い場所でもう一度押してください');
   setTimeout(() => finish(false, '応答がありません。記録できていない可能性があります。もう一度押してください'), 20000);
+  let extra = '';
+  if (kind === 'out') {
+    const ds = document.getElementById('declStart').value;
+    const de = document.getElementById('declEnd').value;
+    if (ds || de) extra = '&declStart=' + encodeURIComponent(ds) + '&declEnd=' + encodeURIComponent(de);
+  }
   script.src = GAS_URL + '?action=stamp&callback=' + cb +
     '&id=' + encodeURIComponent(ID) +
     '&site=' + encodeURIComponent(SITE) +
-    '&kind=' + encodeURIComponent(kind);
+    '&kind=' + encodeURIComponent(kind) + extra;
   document.body.appendChild(script);
 }
 document.getElementById('inBtn').onclick = () => hit('in');
