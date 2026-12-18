@@ -1,11 +1,6 @@
 {
- "name": "打刻",
- "short_name": "打刻",
- "start_url": ".",
- "scope": ".",
- "display": "standalone",
  "background_color": "#f5f5f5",
- "theme_color": "#1F4E79",
+ "display": "standalone",
  "icons": [
   {
    "src": "icon.svg",
@@ -13,5 +8,10 @@
    "type": "image/svg+xml",
    "purpose": "any"
   }
- ]
+ ],
+ "name": "打刻",
+ "scope": ".",
+ "short_name": "打刻",
+ "start_url": ".",
+ "theme_color": "#1F4E79"
 }
