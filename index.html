@@ -30,21 +30,22 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbxl8p736q4hODlWEX0PX8i3
 const q = new URLSearchParams(location.search);
 if (q.get('id')) localStorage.setItem('dakoku_id', q.get('id'));
 if (q.get('site')) localStorage.setItem('dakoku_site', q.get('site'));
+else if (q.get('id')) localStorage.setItem('dakoku_site', '—');
 if (q.get('name')) localStorage.setItem('dakoku_name', q.get('name'));
 const ID = localStorage.getItem('dakoku_id') || '';
-const SITE = localStorage.getItem('dakoku_site') || '';
+const SITE = localStorage.getItem('dakoku_site') || '—';
 const NAME = localStorage.getItem('dakoku_name') || ID;
 document.getElementById('who').textContent = NAME + ' さんの打刻';
-document.getElementById('siteLine').textContent = '現場：' + SITE;
+document.getElementById('siteLine').textContent = SITE === '—' ? '現場：なし' : '現場：' + SITE;
 const msgEl = document.getElementById('msg');
-if (!ID || !SITE) { msgEl.textContent = '初回は専用リンクから開いてください'; msgEl.className = 'err'; }
+if (!ID) { msgEl.textContent = '初回は専用リンクから開いてください'; msgEl.className = 'err'; }
 
 // サーバーの応答を読んで、記録できた時だけ成功と表示する。
 // 失敗（出勤なしの退勤、二重打刻、現場違い等）はその場で分かる。
 let sending = false;
 function hit(kind) {
   if (sending) return;
-  if (!ID || !SITE) { msgEl.textContent = '初回は専用リンクから開いてください'; msgEl.className = 'err'; return; }
+  if (!ID) { msgEl.textContent = '初回は専用リンクから開いてください'; msgEl.className = 'err'; return; }
   sending = true;
   const btns = [document.getElementById('inBtn'), document.getElementById('outBtn')];
   btns.forEach(b => b.disabled = true);

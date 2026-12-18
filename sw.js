@@ -1,4 +1,4 @@
-const C = 'dakoku-v3';
+const C = 'dakoku-v4';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C)
     .then(c => c.addAll(['./', './index.html', './manifest.json', './icon.svg']))
