@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>打刻（山下）</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1F4E79">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="打刻（山下）">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+body{font-family:sans-serif;margin:0;padding:24px;background:#f5f5f5;color:#222}
+.card{background:#fff;border-radius:16px;padding:24px;max-width:420px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}.sub{color:#666;font-size:14px;margin-bottom:20px}
+button{width:100%;padding:22px;font-size:22px;border:0;border-radius:14px;margin:8px 0;color:#fff}
+button:disabled{opacity:.45}
+#inBtn{background:#1F4E79}#outBtn{background:#548235}
+#msg{font-size:16px;text-align:center;margin:12px 0;min-height:24px}
+#msg.err{color:#b00020;font-weight:bold}
+</style></head><body><div class="card">
+<h1 id="who">打刻</h1><div class="sub" id="siteLine"></div>
+<button id="inBtn">出勤する</button>
+<button id="outBtn">退勤する</button>
+<div class="sub" style="margin-top:16px">イレギュラーの日だけ、働いた時間を書いてください（通常の日は空で大丈夫です）</div>
+<div style="display:flex;gap:8px;align-items:center"><input type="time" id="declStart" style="flex:1;padding:12px;font-size:16px"><span>〜</span><input type="time" id="declEnd" style="flex:1;padding:12px;font-size:16px"></div>
+<div id="msg"></div></div>
+<script>
+// 送信先（Apps Script ウェブアプリ）
+const GAS_URL = "https://script.google.com/macros/s/AKfycbxl8p736q4hODlWEX0PX8i37v7vi3qZYHVg1aMqSbStAmK6am_4y8hr9Z7aU3L3YxD2qg/exec";
+// 初回は ?id=…&site=… 付きリンクで開く。以後は端末に記憶するのでパラメータ不要。
+const q = new URLSearchParams(location.search);
+if (q.get('id')) localStorage.setItem('dakoku_id', q.get('id'));
+if (q.get('site')) localStorage.setItem('dakoku_site', q.get('site'));
+else if (q.get('id')) localStorage.setItem('dakoku_site', '—');
+if (q.get('name')) localStorage.setItem('dakoku_name', q.get('name'));
+const ID = 'yamashita';
+const SITE = '—';
+const NAME = localStorage.getItem('dakoku_name') || '山下雄輝';
+document.getElementById('who').textContent = NAME + ' さんの打刻';
+document.getElementById('siteLine').textContent = SITE === '—' ? '現場：なし' : '現場：' + SITE;
+const msgEl = document.getElementById('msg');
+if (!ID) { msgEl.textContent = '初回は専用リンクから開いてください'; msgEl.className = 'err'; }
+
+// サーバーの応答を読んで、記録できた時だけ成功と表示する。
+// 失敗（出勤なしの退勤、二重打刻、現場違い等）はその場で分かる。
+let sending = false;
+function hit(kind) {
+  if (sending) return;
+  if (!ID) { msgEl.textContent = '初回は専用リンクから開いてください'; msgEl.className = 'err'; return; }
+  sending = true;
+  const btns = [document.getElementById('inBtn'), document.getElementById('outBtn')];
+  btns.forEach(b => b.disabled = true);
+  msgEl.className = '';
+  msgEl.textContent = '送信中…';
+
+  const cb = 'dakokuCb' + Date.now() + Math.floor(Math.random() * 100000);
+  const script = document.createElement('script');
+  let done = false;
+  const finish = (ok, text) => {
+    if (done) return;
+    done = true;
+    sending = false;
+    btns.forEach(b => b.disabled = false);
+    msgEl.textContent = text;
+    msgEl.className = ok ? '' : 'err';
+    delete window[cb];
+    script.remove();
+  };
+  window[cb] = res => finish(!!res.ok, res.ok ? res.message : '記録できませんでした：' + res.message);
+  script.onerror = () => finish(false, '送信に失敗しました。電波の良い場所でもう一度押してください');
+  setTimeout(() => finish(false, '応答がありません。記録できていない可能性があります。もう一度押してください'), 20000);
+  let extra = '';
+  if (kind === 'out') {
+    const ds = document.getElementById('declStart').value;
+    const de = document.getElementById('declEnd').value;
+    if (ds || de) extra = '&declStart=' + encodeURIComponent(ds) + '&declEnd=' + encodeURIComponent(de);
+  }
+  script.src = GAS_URL + '?action=stamp&callback=' + cb +
+    '&id=' + encodeURIComponent(ID) +
+    '&site=' + encodeURIComponent(SITE) +
+    '&kind=' + encodeURIComponent(kind) + extra;
+  document.body.appendChild(script);
+}
+document.getElementById('inBtn').onclick = () => hit('in');
+document.getElementById('outBtn').onclick = () => hit('out');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script></body></html>
