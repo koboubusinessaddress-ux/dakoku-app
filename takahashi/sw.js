@@ -1,4 +1,4 @@
-const C = 'dakoku-takahashi-v1';
+const C = 'dakoku-takahashi-v2';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C)
     .then(c => c.addAll(['./', './index.html', './manifest.json', './icon.svg']))
